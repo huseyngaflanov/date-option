@@ -8,7 +8,9 @@ import type {
     ComparisonResult,
     BetweenOptions,
     DiffOptions,
-    FullDuration
+    FullDuration,
+    RelativeOptions,
+    DurationFormatOptions
 } from "./types";
 import { formatDate } from "./format";
 import {
@@ -36,6 +38,10 @@ import {
     diffDates,
     durationBetween
 } from "./duration";
+import {
+    formatRelative,
+    formatDuration
+} from "./relative";
 
 export class DateOption {
     private readonly date: Date;
@@ -414,6 +420,55 @@ export class DateOption {
         return durationBetween(
             this.date,
             new DateOption(input).toDate()
+        );
+    }
+
+
+// Relative time
+
+    relative(options: RelativeOptions = {}): string {
+        return this.relativeTo(new Date(), options);
+    }
+
+    relativeTo(
+        input: DateInput | DateOption,
+        options: RelativeOptions = {}
+    ): string {
+        return formatRelative(
+            this.date,
+            new DateOption(input).toDate(),
+            {
+                locale: this.localeName,
+                ...options
+            }
+        );
+    }
+
+    // Human-readable durations
+
+    humanizeSince(
+        input: DateInput | DateOption,
+        options: DurationFormatOptions = {}
+    ): string {
+        return formatDuration(
+            this.durationSince(input),
+            {
+                locale: this.localeName,
+                ...options
+            }
+        );
+    }
+
+    humanizeUntil(
+        input: DateInput | DateOption,
+        options: DurationFormatOptions = {}
+    ): string {
+        return formatDuration(
+            this.durationUntil(input),
+            {
+                locale: this.localeName,
+                ...options
+            }
         );
     }
 

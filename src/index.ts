@@ -87,3 +87,14 @@ export function range(
 ): DateRange {
     return new DateRange(start, end, options);
 }
+
+export type {
+    RelativeTimeUnit,
+    RelativeOptions,
+    DurationFormatOptions
+} from "./types";
+
+export {
+    formatRelative,
+    formatDuration
+} from "./relative";

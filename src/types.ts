@@ -83,3 +83,27 @@ export interface RangeArrayOptions
     extends RangeIterationOptions {
     limit?: number;
 }
+
+export type RelativeTimeUnit =
+    | "year"
+    | "quarter"
+    | "month"
+    | "week"
+    | "day"
+    | "hour"
+    | "minute"
+    | "second";
+
+export interface RelativeOptions {
+    locale?: string;
+    unit?: RelativeTimeUnit;
+    numeric?: "always" | "auto";
+    style?: "long" | "short" | "narrow";
+}
+
+export interface DurationFormatOptions {
+    locale?: string;
+    style?: "long" | "short" | "narrow";
+    maxUnits?: number;
+    includeZero?: boolean;
+}
