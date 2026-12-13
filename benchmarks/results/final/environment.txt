@@ -1,0 +1,28 @@
+Date:
+Mon Dec 14 03:09:04 +04 2026
+Node:
+v24.14.0
+npm:
+11.9.0
+macOS:
+ProductName:		macOS
+ProductVersion:		15.7.4
+BuildVersion:		24G517
+CPU:
+Apple M2
+Architecture:
+arm64
+Timezone:
+Asia/Baku
+Commit:
+6ab4bf1a1f11b29d1bcc7afa4ad3aed69412655d
+Benchmark dependencies:
+benchmarks@1.0.0 /Users/huseyngaflanov/Code/date-option/benchmarks
+├── date-fns-tz@3.2.0
+├── date-fns@4.4.0
+├── dayjs@1.11.23
+├── esbuild@0.28.2
+├── luxon@3.7.2
+├── moment@2.31.0
+└── tinybench@6.2.5
+

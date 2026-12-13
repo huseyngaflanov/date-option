@@ -1,227 +1,371 @@
 # date-option
 
+A lightweight, fast, immutable and timezone-aware date library for JavaScript and TypeScript.
+
 [![npm version](https://img.shields.io/npm/v/date-option)](https://www.npmjs.com/package/date-option)
-[![npm downloads](https://img.shields.io/npm/dw/date-option)](https://www.npmjs.com/package/date-option)
-[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](./LICENSE)
-[![Dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)](https://www.npmjs.com/package/date-option)
+[![npm downloads](https://img.shields.io/npm/dm/date-option)](https://www.npmjs.com/package/date-option)
+[![License: MIT](https://img.shields.io/npm/l/date-option)](LICENSE)
+[![CI](https://github.com/huseyngaflanov/date-option/actions/workflows/ci.yml/badge.svg)](https://github.com/huseyngaflanov/date-option/actions)
+![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 
-A lightweight JavaScript date utility library, designed to make working with native dates simpler and more intuitive.
+## Why date-option?
 
-**Simple. Lightweight. Dependency-free.**
+Working with dates should be simple, predictable and efficient.
 
-## Project status
+`date-option` combines a convenient object-oriented API with native JavaScript date functionality, internationalization and timezone support — without external runtime dependencies.
 
-Originally published in 2022, `date-option` is being revived and modernized in TypeScript. The goal of version 2.0 is to provide a convenient, predictable API for everyday date operations without introducing unnecessary runtime dependencies.
-
-> The currently published npm release is **1.0.0**. Version 2.0 is under development. The examples in the Usage and API Reference sections describe version 1.0.0; proposed features are listed separately in the roadmap.
-
-## Contents
-
-- [Installation](#installation)
-- [Usage](#usage)
-- [API reference](#api-reference)
-- [Known limitations](#known-limitations)
-- [Version 2.0 roadmap](#version-20-roadmap)
-- [Local development](#local-development)
-- [Contributing](#contributing)
-- [License](#license)
+- **Lightweight** — approximately 5.52 KiB gzipped in our formatting benchmark.
+- **Fast** — near-native performance for date creation and timestamp differences in our benchmarks.
+- **Immutable** — operations return new date instances.
+- **Timezone-aware** — IANA timezones and DST disambiguation.
+- **TypeScript-first** — built-in type declarations.
+- **Localized** — powered by native `Intl` APIs.
+- **Zero dependencies** — no external runtime dependencies.
+- **Compatible** — supports ESM and CommonJS.
 
 ## Installation
 
-Install the published stable version using npm:
-
-```sh
+```bash
 npm install date-option
 ```
 
-To explicitly install the original release:
+### ES Modules
 
-```sh
-npm install date-option@1.0.0
+```typescript
+import date, { DateOption, range } from "date-option";
 ```
 
-## Usage
+### CommonJS
 
-Version 1.0.0 uses CommonJS and exports the `DateOption` class.
-
-```js
-const { DateOption } = require('date-option');
-
-const now = new DateOption();
-
-console.log(now.getMilitaryTime()); // e.g. '14:05'
+```javascript
+const { date, DateOption, range } = require("date-option");
 ```
 
-You can also wrap an existing JavaScript `Date` instance:
+## Quick start
 
-```js
-const { DateOption } = require('date-option');
+```typescript
+import date from "date-option";
 
-const date = new DateOption(new Date(2026, 11, 13, 9, 5, 30, 250));
+const now = date();
 
-console.log(date.getMilitaryTime()); // '09:05'
-console.log(date.getFullYear());     // 2026
-console.log(date.getMonth());        // 11 (December)
-console.log(date.getDay());          // 0 (Sunday)
+console.log(now.format("YYYY-MM-DD HH:mm:ss"));
+
+const tomorrow = now.add({ days: 1 });
+
+const nextMonth = now.add({ months: 1 });
+
+const beginning = now.startOf("month");
 ```
 
-The numeric `Date` constructor uses zero-based months, so `11` represents December. These examples use local time.
+All date manipulation methods return new instances, leaving the original date unchanged.
 
-## API reference
+## Creating dates
 
-### `new DateOption(date?)`
+```typescript
+date();
+date(new Date());
+date(1797206400000);
+date("2026-12-14");
+date("2026-12-14T12:00:00Z");
 
-Creates a wrapper around a native JavaScript `Date` object. When no argument is provided, it uses `new Date()`.
-
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `date` | `Date` | `new Date()` | Native date to wrap. |
-
-### Date and time components
-
-The original component getters delegate directly to the corresponding native `Date` methods.
-
-| Method | Return type | Description |
-| --- | --- | --- |
-| `getMilliseconds()` | `number` | Milliseconds, 0–999. |
-| `getSeconds()` | `number` | Seconds, 0–59. |
-| `getMinutes()` | `number` | Minutes, 0–59. |
-| `getHours()` | `number` | Local hours, 0–23. |
-| `getDay()` | `number` | Day of the week, 0 (Sunday)–6 (Saturday). |
-| `getMonth()` | `number` | Month, 0 (January)–11 (December). |
-| `getFullYear()` | `number` | Full local calendar year. |
-
-The ranges above assume a valid date.
-
-### `getMilitaryTime()`
-
-Returns the local time in 24-hour `HH:mm` format, with leading zeros.
-
-```js
-const date = new DateOption(new Date(2026, 11, 13, 9, 5));
-
-console.log(date.getMilitaryTime()); // '09:05'
+new DateOption();
 ```
 
-**Returns:** `string`.
+Dates can also be created with locale and timezone options.
 
-### `getDayMonthYearFormat()`
+```typescript
+const d = date("2026-12-14T12:00:00", {
+    locale: "en-US",
+    timezone: "Asia/Baku"
+});
 
-Returns a string containing a numeric weekday, an English month name and the full year in version 1.0.0.
-
-```js
-const date = new DateOption(new Date(2026, 11, 13));
-
-console.log(date.getDayMonthYearFormat()); // '0 December 2026'
+d.toISOString();
+// "2026-12-14T08:00:00.000Z"
 ```
 
-**Returns:** `string`.
+## Formatting
 
-**Known bug:** The original implementation uses `getDay()` instead of `getDate()`, so it returns the weekday number rather than the day of the month. This is planned to be corrected in version 2.0.
+```typescript
+const d = date("2026-12-14T15:30:45Z").utc();
 
-## Known limitations
+d.format("YYYY-MM-DD");
+// "2026-12-14"
 
-Version 1.0.0 is intentionally small:
+d.format("HH:mm:ss");
+// "15:30:45"
 
-- Uses local time only and has no configurable time-zone support.
-- Provides CommonJS exports, with no bundled TypeScript declarations.
-- Does not validate invalid dates or provide custom parsing.
-- Stores the supplied `Date` by reference, rather than cloning it.
-- Does not currently provide date arithmetic, comparisons or customizable formatting.
-- Uses English month names in its legacy date formatter.
+d.format("dddd, D MMMM YYYY");
+// "Monday, 14 December 2026"
 
-## Version 2.0 roadmap
-
-The next major release aims to expand the original API while preserving its lightweight approach. The following items are planned, not guaranteed to be implemented or available yet.
-
-- [ ] Migrate the implementation to TypeScript.
-- [ ] Support both ESM and CommonJS, with type declarations.
-- [ ] Preserve legacy methods where practical and correct the date formatting bug.
-- [ ] Introduce a convenient `date()` factory.
-- [ ] Add token-based date formatting.
-- [ ] Add immutable date arithmetic (`add`, `subtract`, `set`).
-- [ ] Add date comparisons and calendar helpers.
-- [ ] Add date differences and relative time formatting.
-- [ ] Explore native `Intl`-based localization and time-zone formatting.
-- [ ] Define behavior for invalid dates, month boundaries and daylight saving time.
-- [ ] Build comprehensive automated tests and API documentation.
-- [ ] Measure package size and verify published package compatibility.
-
-### Proposed API
-
-The following TypeScript example illustrates the intended direction of version 2.0. It is **not supported by version 1.0.0** and may change during development.
-
-```ts
-import { date } from 'date-option';
-
-const result = date(new Date(2026, 11, 13))
-    .add({ days: 5 })
-    .format('YYYY-MM-DD');
-
-console.log(result); // Intended result: '2026-12-18'
+d.format("YYYY-MM-DD [at] HH:mm");
+// "2026-12-14 at 15:30"
 ```
 
-## Local development
+## Manipulation
 
-The development branch is being prepared with TypeScript, tsup and Vitest. It requires a compatible Node.js and npm installation (Node.js 24 is the development environment used for this project).
+```typescript
+const d = date("2026-01-31", {
+    timezone: "UTC"
+});
 
-```sh
-git clone https://github.com/huseyngaflanov/date-option.git
-cd date-option
-npm install
+d.add({ months: 1 }).format("YYYY-MM-DD");
+// "2026-02-28"
+
+d.subtract({ days: 7 });
+
+d.add({
+    days: 3,
+    hours: 5,
+    minutes: 30
+});
+
+d.set({
+    year: 2027,
+    month: 6,
+    day: 15
+});
 ```
 
-The planned development scripts are configured as follows:
+Month and year arithmetic automatically clamps dates to valid calendar boundaries.
 
-| Command | Purpose |
-| --- | --- |
-| `npm run build` | Build ESM, CommonJS and declaration files. |
-| `npm run dev` | Rebuild when source files change. |
-| `npm run typecheck` | Check TypeScript types without emitting files. |
-| `npm test` | Run the automated test suite. |
-| `npm run test:watch` | Run tests in watch mode. |
+## Comparisons
 
-During the migration, builds and tests may not pass until their corresponding source files and test cases have been implemented.
+```typescript
+const a = date("2026-01-01");
+const b = date("2026-06-01");
 
-### Test the library in another local project
+a.isBefore(b); // true
+a.isAfter(b);  // false
+a.isSame(b);   // false
 
-After the library builds successfully, run the following from the library directory:
+a.isSame(b, "year"); // true
 
-```sh
-npm run build
-npm link
+date().isToday();
+date().isTomorrow();
+date().isWeekend();
 ```
 
-Then, in your test project:
+Check whether a date falls within a range:
 
-```sh
-npm link date-option
+```typescript
+date("2026-06-15").isBetween(
+    "2026-06-01",
+    "2026-06-30",
+    { inclusivity: "[]" }
+);
+// true
 ```
 
-Keep `npm run dev` running in the library directory to rebuild automatically as you work. This lets you test local changes without publishing to npm.
+## Calendar operations
+
+```typescript
+const d = date();
+
+d.startOf("day");
+d.endOf("month");
+
+d.isLeapYear();
+d.daysInMonth();
+d.daysInYear();
+d.dayOfYear();
+
+d.quarter();
+d.weekOfYear();
+d.weekYear();
+```
+
+Weeks follow ISO conventions, beginning on Monday.
+
+## Differences and durations
+
+```typescript
+const a = date("2026-01-01T00:00:00Z");
+const b = a.add({ days: 10, hours: 5 });
+
+b.diff(a, "hour");
+// 245
+
+b.diff(a, "day", { fractional: true });
+// 10.208333333333334
+
+a.durationUntil(b);
+// {
+//     years: 0,
+//     months: 0,
+//     weeks: 0,
+//     days: 10,
+//     hours: 5,
+//     minutes: 0,
+//     seconds: 0,
+//     milliseconds: 0
+// }
+
+a.humanizeUntil(b);
+// "10 days, 5 hours"
+```
+
+Elapsed differences and calendar durations are intentionally distinct operations.
+
+## Relative time
+
+```typescript
+const now = date();
+
+now.subtract({ minutes: 5 }).relative();
+// "5 minutes ago"
+
+now.add({ days: 1 }).relative();
+// "tomorrow"
+
+now.add({ months: 3 }).relativeTo(now, {
+    unit: "month"
+});
+// "in 3 months"
+```
+
+Relative time supports localization, numeric formatting and multiple display styles.
+
+## Date ranges
+
+```typescript
+import { range } from "date-option";
+
+const period = range(
+    "2026-12-01",
+    "2026-12-07"
+);
+
+period.contains("2026-12-04");
+// true
+
+period.diff("day");
+// 6
+
+for (const d of period) {
+    console.log(d.format("YYYY-MM-DD"));
+}
+```
+
+Use custom iteration steps:
+
+```typescript
+const dates = period.toArray({
+    days: 2
+});
+```
+
+Date ranges also support intersections, unions, overlap detection and duration calculations.
+
+## Timezones
+
+Convert the same instant between timezones:
+
+```typescript
+const d = date("2026-12-14T12:00:00Z");
+
+d.tz("Asia/Baku").format("HH:mm Z");
+// "16:00 +04:00"
+
+d.tz("America/New_York").format("HH:mm Z");
+// "07:00 -05:00"
+
+d.utc().format("HH:mm Z");
+// "12:00 +00:00"
+```
+
+Timezone conversion never changes the underlying timestamp.
+
+### Daylight saving time
+
+Calendar arithmetic accounts for timezone transitions.
+
+```typescript
+const d = date("2026-03-07T12:00:00", {
+    timezone: "America/New_York"
+});
+
+d.add({ days: 1 }).format("HH:mm");
+// "12:00"
+
+d.add({ hours: 24 }).format("HH:mm");
+// "13:00"
+```
+
+Ambiguous and nonexistent local times can be handled explicitly:
+
+```typescript
+date("2026-11-01T01:30:00", {
+    timezone: "America/New_York",
+    disambiguation: "later"
+});
+```
+
+Supported strategies:
+
+- `compatible`
+- `earlier`
+- `later`
+- `reject`
+
+## Localization
+
+`date-option` uses native internationalization APIs, eliminating the need to bundle locale dictionaries.
+
+```typescript
+const d = date("2026-12-14", {
+    timezone: "UTC"
+});
+
+d.locale("en-US").format("D MMMM YYYY");
+// "14 December 2026"
+
+d.locale("az-AZ").format("D MMMM YYYY");
+// "14 dekabr 2026"
+```
+
+Locale availability and some localized output depend on the host runtime's internationalization data.
+
+## Performance
+
+The following results were measured using the 2.0 development build on an Apple M2 MacBook Air.
+
+Average operations per second, in millions:
+
+| Operation | date-option | Day.js | Moment.js | Luxon |
+|---|---:|---:|---:|---:|
+| Creation | 9.34 | 4.50 | 2.89 | 2.45 |
+| Cached getters | 19.72 | 11.21 | 5.62 | 19.95 |
+| Formatting | 1.29 | 0.58 | 1.58 | 0.74 |
+| Calendar addition | 3.21 | 0.94 | 1.56 | 0.39 |
+| Millisecond difference | 19.61 | 1.67 | 1.12 | 0.62 |
+| Timezone conversion | 0.153 | 0.016 | — | 0.156 |
+
+These are workload-specific microbenchmark results, not guarantees of performance in every application.
+
+See [Benchmarks](docs/BENCHMARKS.md) for methodology and additional comparisons.
+
+## Documentation
+
+- [API Reference](docs/API.md)
+- [Performance Benchmarks](docs/BENCHMARKS.md)
+- [Changelog and Migration Guide](CHANGELOG.md)
 
 ## Contributing
 
-Contributions, suggestions and bug reports are welcome.
+Contributions, bug reports and suggestions are welcome.
 
-1. Open an [issue](https://github.com/huseyngaflanov/date-option/issues) to report a bug or discuss a feature.
-2. Fork the repository and create a branch for your change.
-3. Add or update relevant tests and documentation.
-4. Run the type checker, tests and build when available.
-5. Submit a pull request describing your changes.
+```bash
+git clone https://github.com/huseyngaflanov/date-option.git
+cd date-option
+npm install
 
-Please include reproducible examples in bug reports, especially for issues involving time zones, locale settings or calendar boundaries.
+npm run typecheck
+npm test
+npm run build
+```
+
+Please include regression tests when reporting or fixing calendar and timezone-related bugs.
 
 ## License
 
-The development version is licensed under the [MIT License](./LICENSE).
-
-The original `1.0.0` release was published under the ISC License and remains available under its original terms.
-
-Copyright (c) 2022–2026 Huseyn Gaflanov.
-
----
-
-Created and maintained by [Huseyn Gaflanov](https://github.com/huseyngaflanov).
-
-[GitHub](https://github.com/huseyngaflanov/date-option) · [npm](https://www.npmjs.com/package/date-option) · [Report an issue](https://github.com/huseyngaflanov/date-option/issues)
+MIT © Huseyn Gaflanov

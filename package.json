@@ -20,9 +20,10 @@
   },
   "files": [
     "dist",
+    "docs",
     "README.md",
-    "LICENSE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsup",
