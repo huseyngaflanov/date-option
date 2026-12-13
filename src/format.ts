@@ -1,12 +1,26 @@
+import {
+    getZonedComponents,
+    getTimezoneOffset,
+    getTimezoneName
+} from "./timezone";
+
 const TOKEN_PATTERN =
-    /\[([^\]]*)\]|YYYY|YY|MMMM|MMM|MM|M|DD|D|dddd|ddd|d|HH|H|hh|h|mm|m|ss|s|SSS|A|a|ZZ|Z/g;
+    /\[([^\]]*)\]|YYYY|YY|MMMM|MMM|MM|M|DD|D|dddd|ddd|d|HH|H|hh|h|mm|m|ss|s|SSS|A|a|ZZ|Z|zz|z|VV/g;
 
 function pad(value: number, length = 2): string {
     return String(value).padStart(length, "0");
 }
 
-function formatOffset(date: Date, separator: string): string {
-    const offset = -date.getTimezoneOffset();
+function formatOffset(
+    date: Date,
+    separator: string,
+    timezone?: string
+): string {
+    const offset = Math.round(
+        -(timezone
+            ? getTimezoneOffset(date, timezone)
+            : date.getTimezoneOffset())
+    );
 
     const sign = offset >= 0 ? "+" : "-";
     const absolute = Math.abs(offset);
@@ -20,28 +34,38 @@ function formatOffset(date: Date, separator: string): string {
 function localizedName(
     date: Date,
     locale: string,
-    options: Intl.DateTimeFormatOptions
+    options: Intl.DateTimeFormatOptions,
+    timezone?: string
 ): string {
     return new Intl.DateTimeFormat(locale, {
         calendar: "gregory",
-        ...options
+        ...options,
+        timeZone: timezone
     }).format(date);
 }
 
 export function formatDate(
     date: Date,
     pattern: string,
-    locale = "en-US"
+    locale = "en-US",
+    timezone?: string
 ): string {
-    const year = date.getFullYear();
-    const month = date.getMonth() + 1;
-    const day = date.getDate();
-    const weekday = date.getDay();
+    const c = getZonedComponents(
+        date,
+        timezone ?? Intl.DateTimeFormat()
+            .resolvedOptions().timeZone
+    );
 
-    const hour = date.getHours();
-    const minute = date.getMinutes();
-    const second = date.getSeconds();
-    const millisecond = date.getMilliseconds();
+    const {
+        year,
+        month,
+        day,
+        weekday,
+        hour,
+        minute,
+        second,
+        millisecond
+    } = c;
 
     const hour12 = hour % 12 || 12;
 
@@ -93,8 +117,29 @@ export function formatDate(
         A: () => hour < 12 ? "AM" : "PM",
         a: () => hour < 12 ? "am" : "pm",
 
-        Z: () => formatOffset(date, ":"),
-        ZZ: () => formatOffset(date, "")
+        Z: () => formatOffset(date, ":", timezone),
+
+        ZZ: () => formatOffset(date, "", timezone),
+
+        z: () => getTimezoneName(
+            date,
+            timezone ?? Intl.DateTimeFormat()
+                .resolvedOptions().timeZone,
+            locale,
+            "short"
+        ),
+
+        zz: () => getTimezoneName(
+            date,
+            timezone ?? Intl.DateTimeFormat()
+                .resolvedOptions().timeZone,
+            locale,
+            "long"
+        ),
+
+        VV: () => timezone ??
+            Intl.DateTimeFormat()
+                .resolvedOptions().timeZone
     };
 
     return pattern.replace(

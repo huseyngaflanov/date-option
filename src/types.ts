@@ -107,3 +107,8 @@ export interface DurationFormatOptions {
     maxUnits?: number;
     includeZero?: boolean;
 }
+
+export interface DateOptions {
+    locale?: string;
+    timezone?: string;
+}

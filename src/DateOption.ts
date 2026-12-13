@@ -42,10 +42,20 @@ import {
     formatRelative,
     formatDuration
 } from "./relative";
+import {
+    getSystemTimezone,
+    normalizeTimezone,
+    getZonedComponents,
+    getTimezoneOffset,
+    getTimezoneName,
+    isValidTimezone
+} from "./timezone";
 
 export class DateOption {
     private readonly date: Date;
     private readonly localeName: string;
+    private readonly timezoneName: string;
+    private cachedComponents?: DateComponents;
 
     constructor(
         input: DateInput | DateOption = new Date(),
@@ -59,6 +69,15 @@ export class DateOption {
                     : input
             );
 
+        const timezone = options.timezone ??
+            (input instanceof DateOption
+                ? input.timezoneName
+                : undefined);
+
+        this.timezoneName = timezone === undefined
+            ? getSystemTimezone()
+            : normalizeTimezone(timezone);
+
         this.localeName = options.locale
             ?? (input instanceof DateOption
                 ? input.localeName
@@ -71,44 +90,47 @@ export class DateOption {
 
     // Native date getters
 
-    getMilliseconds(): number {
-        return this.date.getMilliseconds();
-    }
-
-    getSeconds(): number {
-        return this.date.getSeconds();
-    }
-
-    getMinutes(): number {
-        return this.date.getMinutes();
-    }
-
-    getHours(): number {
-        return this.date.getHours();
-    }
-
-    getDate(): number {
-        return this.date.getDate();
-    }
-
-    getDay(): number {
-        return this.date.getDay();
-    }
-
-    getMonth(): number {
-        return this.date.getMonth();
-    }
-
-    getFullYear(): number {
-        return this.date.getFullYear();
-    }
-
     getTime(): number {
         return this.date.getTime();
     }
 
+    getMilliseconds(): number {
+        return this.components.millisecond;
+    }
+
+    getSeconds(): number {
+        return this.components.second;
+    }
+
+    getMinutes(): number {
+        return this.components.minute;
+    }
+
+    getHours(): number {
+        return this.components.hour;
+    }
+
+    getDate(): number {
+        return this.components.day;
+    }
+
+    getDay(): number {
+        return this.components.weekday;
+    }
+
+    getMonth(): number {
+        return this.components.month - 1;
+    }
+
+    getFullYear(): number {
+        return this.components.year;
+    }
+
     getTimezoneOffset(): number {
-        return this.date.getTimezoneOffset();
+        return getTimezoneOffset(
+            this.date,
+            this.timezoneName
+        );
     }
 
     // Human-friendly getters
@@ -151,7 +173,8 @@ export class DateOption {
         return formatDate(
             this.date,
             pattern,
-            this.localeName
+            this.localeName,
+            this.timezoneName
         );
     }
 
@@ -232,21 +255,30 @@ export class DateOption {
     add(duration: Duration): DateOption {
         return new DateOption(
             addDate(this.date, duration),
-            { locale: this.localeName }
+            {
+                locale: this.localeName,
+                timezone: this.timezoneName
+            }
         );
     }
 
     subtract(duration: Duration): DateOption {
         return new DateOption(
             subtractDate(this.date, duration),
-            { locale: this.localeName }
+            {
+                locale: this.localeName,
+                timezone: this.timezoneName
+            }
         );
     }
 
     set(values: DateSet): DateOption {
         return new DateOption(
             setDate(this.date, values),
-            { locale: this.localeName }
+            {
+                locale: this.localeName,
+                timezone: this.timezoneName
+            }
         );
     }
 
@@ -351,14 +383,20 @@ export class DateOption {
     startOf(unit: DateUnit): DateOption {
         return new DateOption(
             startOf(this.date, unit),
-            { locale: this.localeName }
+            {
+                locale: this.localeName,
+                timezone: this.timezoneName
+            }
         );
     }
 
     endOf(unit: DateUnit): DateOption {
         return new DateOption(
             endOf(this.date, unit),
-            { locale: this.localeName }
+            {
+                locale: this.localeName,
+                timezone: this.timezoneName
+            }
         );
     }
 
@@ -424,7 +462,7 @@ export class DateOption {
     }
 
 
-// Relative time
+    // Relative time
 
     relative(options: RelativeOptions = {}): string {
         return this.relativeTo(new Date(), options);
@@ -471,5 +509,51 @@ export class DateOption {
             }
         );
     }
+
+    private get components(): DateComponents {
+        return this.cachedComponents ??=
+            getZonedComponents(
+                this.date,
+                this.timezoneName
+            );
+    }
+
+    // Timezone
+
+    tz(timezone: string): DateOption {
+        return new DateOption(this, {
+            timezone
+        });
+    }
+
+    utc(): DateOption {
+        return this.tz("UTC");
+    }
+
+    local(): DateOption {
+        return this.tz(getSystemTimezone());
+    }
+
+    getTimezone(): string {
+        return this.timezoneName;
+    }
+
+    getTimezoneName(
+        style: "short" | "long" = "short"
+    ): string {
+        return getTimezoneName(
+            this.date,
+            this.timezoneName,
+            this.localeName,
+            style
+        );
+    }
+
+    static isValidTimezone(
+        timezone: string
+    ): boolean {
+        return isValidTimezone(timezone);
+    }
+
 
 }
