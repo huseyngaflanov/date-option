@@ -1,0 +1,191 @@
+import type {
+    DateInput,
+    DateOptions,
+    DateComponents
+} from "./types";
+import { formatDate } from "./format";
+
+export class DateOption {
+    private readonly date: Date;
+    private readonly localeName: string;
+
+    constructor(
+        input: DateInput | DateOption = new Date(),
+        options: DateOptions = {}
+    ) {
+        this.date = input instanceof DateOption
+            ? input.toDate()
+            : new Date(
+                input instanceof Date
+                    ? input.getTime()
+                    : input
+            );
+
+        this.localeName = options.locale
+            ?? (input instanceof DateOption
+                ? input.localeName
+                : "en-US");
+
+        if (Number.isNaN(this.date.getTime())) {
+            throw new RangeError("Invalid date");
+        }
+    }
+
+    // Native date getters
+
+    getMilliseconds(): number {
+        return this.date.getMilliseconds();
+    }
+
+    getSeconds(): number {
+        return this.date.getSeconds();
+    }
+
+    getMinutes(): number {
+        return this.date.getMinutes();
+    }
+
+    getHours(): number {
+        return this.date.getHours();
+    }
+
+    getDate(): number {
+        return this.date.getDate();
+    }
+
+    getDay(): number {
+        return this.date.getDay();
+    }
+
+    getMonth(): number {
+        return this.date.getMonth();
+    }
+
+    getFullYear(): number {
+        return this.date.getFullYear();
+    }
+
+    getTime(): number {
+        return this.date.getTime();
+    }
+
+    getTimezoneOffset(): number {
+        return this.date.getTimezoneOffset();
+    }
+
+    // Human-friendly getters
+
+    get year(): number {
+        return this.getFullYear();
+    }
+
+    get month(): number {
+        return this.getMonth() + 1;
+    }
+
+    get day(): number {
+        return this.getDate();
+    }
+
+    get weekday(): number {
+        return this.getDay();
+    }
+
+    get hour(): number {
+        return this.getHours();
+    }
+
+    get minute(): number {
+        return this.getMinutes();
+    }
+
+    get second(): number {
+        return this.getSeconds();
+    }
+
+    get millisecond(): number {
+        return this.getMilliseconds();
+    }
+
+    // Original formatting methods
+
+    format(pattern = "YYYY-MM-DDTHH:mm:ssZ"): string {
+        return formatDate(
+            this.date,
+            pattern,
+            this.localeName
+        );
+    }
+
+    getMilitaryTime(): string {
+        return this.format("HH:mm");
+    }
+
+    getDayMonthYearFormat(): string {
+        return this.format("D MMMM YYYY");
+    }
+
+    // Localization
+
+    locale(locale: string): DateOption {
+        return new DateOption(this, { locale });
+    }
+
+    getLocale(): string {
+        return this.localeName;
+    }
+
+    // Conversion
+
+    toDate(): Date {
+        return new Date(this.date.getTime());
+    }
+
+    toISOString(): string {
+        return this.date.toISOString();
+    }
+
+    toJSON(): string {
+        return this.toISOString();
+    }
+
+    toString(): string {
+        return this.date.toString();
+    }
+
+    valueOf(): number {
+        return this.date.getTime();
+    }
+
+    toObject(): DateComponents {
+        return {
+            year: this.year,
+            month: this.month,
+            day: this.day,
+            weekday: this.weekday,
+            hour: this.hour,
+            minute: this.minute,
+            second: this.second,
+            millisecond: this.millisecond
+        };
+    }
+
+    // Instance operations
+
+    clone(): DateOption {
+        return new DateOption(this);
+    }
+
+    static now(): DateOption {
+        return new DateOption();
+    }
+
+    static isValid(input: DateInput | DateOption): boolean {
+        try {
+            new DateOption(input);
+            return true;
+        } catch {
+            return false;
+        }
+    }
+}

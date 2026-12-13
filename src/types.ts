@@ -1,0 +1,38 @@
+export type DateInput = Date | string | number;
+
+export type DateUnit =
+    | "year"
+    | "month"
+    | "week"
+    | "day"
+    | "hour"
+    | "minute"
+    | "second"
+    | "millisecond";
+
+export interface Duration {
+    years?: number;
+    months?: number;
+    weeks?: number;
+    days?: number;
+    hours?: number;
+    minutes?: number;
+    seconds?: number;
+    milliseconds?: number;
+}
+
+export interface DateOptions {
+    locale?: string;
+}
+
+export interface DateComponents {
+    year: number;
+    month: number;
+    day: number;
+    weekday: number;
+    hour: number;
+    minute: number;
+    second: number;
+    millisecond: number;
+}
+
