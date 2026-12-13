@@ -1,11 +1,62 @@
 {
   "name": "date-option",
-  "version": "1.0.0",
-  "description": "Library to work with date",
-  "main": "lib.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "version": "2.0.0-dev.0",
+  "description": "A lightweight, zero-dependency library for date formatting, manipulation and comparison.",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
   },
-  "author": "",
-  "license": "ISC"
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "keywords": [
+    "date",
+    "time",
+    "datetime",
+    "calendar",
+    "format",
+    "duration",
+    "typescript",
+    "zero-dependency"
+  ],
+  "author": "Huseyn Gaflanov",
+  "license": "MIT",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huseyngaflanov/date-option.git"
+  },
+  "bugs": {
+    "url": "https://github.com/huseyngaflanov/date-option/issues"
+  },
+  "homepage": "https://github.com/huseyngaflanov/date-option#readme",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsup": "^9.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
 }
