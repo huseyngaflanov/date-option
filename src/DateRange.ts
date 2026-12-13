@@ -23,7 +23,8 @@ export class DateRange implements Iterable<DateOption> {
     ) {
         this.startDate = new DateOption(start, options);
         this.endDate = new DateOption(end, {
-            locale: this.startDate.getLocale()
+            locale: this.startDate.getLocale(),
+            timezone: this.startDate.getTimezone()
         });
 
         if (this.startDate.isAfter(this.endDate)) {
@@ -122,7 +123,8 @@ export class DateRange implements Iterable<DateOption> {
             : other.endDate;
 
         return new DateRange(start, end, {
-            locale: this.startDate.getLocale()
+            locale: this.startDate.getLocale(),
+            timezone: this.startDate.getTimezone()
         });
     }
 
@@ -146,7 +148,8 @@ export class DateRange implements Iterable<DateOption> {
             : other.endDate;
 
         return new DateRange(start, end, {
-            locale: this.startDate.getLocale()
+            locale: this.startDate.getLocale(),
+            timezone: this.startDate.getTimezone()
         });
     }
 

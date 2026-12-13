@@ -10,7 +10,8 @@ import type {
     DiffOptions,
     FullDuration,
     RelativeOptions,
-    DurationFormatOptions
+    DurationFormatOptions,
+    ZonedOptions
 } from "./types";
 import { formatDate } from "./format";
 import {
@@ -48,8 +49,17 @@ import {
     getZonedComponents,
     getTimezoneOffset,
     getTimezoneName,
-    isValidTimezone
+    isValidTimezone,
+    toWallDate
 } from "./timezone";
+import {
+    addZoned,
+    subtractZoned,
+    setZoned,
+    startOfZoned,
+    endOfZoned,
+    compareZoned
+} from "./zoned";
 
 export class DateOption {
     private readonly date: Date;
@@ -252,47 +262,66 @@ export class DateOption {
 
     // Manipulations
 
-    add(duration: Duration): DateOption {
-        return new DateOption(
-            addDate(this.date, duration),
-            {
-                locale: this.localeName,
-                timezone: this.timezoneName
-            }
+    private withDate(input: Date): DateOption {
+        return new DateOption(input, {
+            locale: this.localeName,
+            timezone: this.timezoneName
+        });
+    }
+
+    add(
+        duration: Duration,
+        options: ZonedOptions = {}
+    ): DateOption {
+        return this.withDate(
+            addZoned(
+                this.date,
+                duration,
+                this.timezoneName,
+                options
+            )
         );
     }
 
-    subtract(duration: Duration): DateOption {
-        return new DateOption(
-            subtractDate(this.date, duration),
-            {
-                locale: this.localeName,
-                timezone: this.timezoneName
-            }
+    subtract(
+        duration: Duration,
+        options: ZonedOptions = {}
+    ): DateOption {
+        return this.withDate(
+            subtractZoned(
+                this.date,
+                duration,
+                this.timezoneName,
+                options
+            )
         );
     }
 
-    set(values: DateSet): DateOption {
-        return new DateOption(
-            setDate(this.date, values),
-            {
-                locale: this.localeName,
-                timezone: this.timezoneName
-            }
+    set(
+        values: DateSet,
+        options: ZonedOptions = {}
+    ): DateOption {
+        return this.withDate(
+            setZoned(
+                this.date,
+                values,
+                this.timezoneName,
+                options
+            )
         );
     }
 
     // Comparisons
 
-
     compare(
         input: DateInput | DateOption,
         unit: DateUnit = "millisecond"
     ): ComparisonResult {
-        return compareDates(
+        return compareZoned(
             this.date,
             new DateOption(input).toDate(),
-            unit
+            unit,
+            this.timezoneName
         );
     }
 
@@ -336,11 +365,39 @@ export class DateOption {
         end: DateInput | DateOption,
         options: BetweenOptions = {}
     ): boolean {
-        return isBetweenDates(
-            this.date,
-            new DateOption(start).toDate(),
-            new DateOption(end).toDate(),
-            options
+        const a = new DateOption(start);
+        const b = new DateOption(end);
+
+        if (a.getTime() > b.getTime()) {
+            throw new RangeError(
+                "Invalid range boundaries"
+            );
+        }
+
+        const {
+            unit = "millisecond",
+            inclusivity = "()"
+        } = options;
+
+        if (
+            !["()", "[]", "[)", "(]"]
+                .includes(inclusivity)
+        ) {
+            throw new RangeError(
+                "Invalid inclusivity"
+            );
+        }
+
+        const left = this.compare(a, unit);
+        const right = this.compare(b, unit);
+
+        return (
+            (inclusivity[0] === "["
+                ? left >= 0
+                : left > 0) &&
+            (inclusivity[1] === "]"
+                ? right <= 0
+                : right < 0)
         );
     }
 
@@ -348,26 +405,31 @@ export class DateOption {
         return this.isSame(new Date(), "day");
     }
 
+    isWeekend(): boolean {
+        return this.weekday === 0 ||
+            this.weekday === 6;
+    }
+
+    isWeekday(): boolean {
+        return !this.isWeekend();
+    }
+
     isTomorrow(): boolean {
         return this.isSame(
-            DateOption.now().add({ days: 1 }),
+            DateOption.now()
+                .tz(this.timezoneName)
+                .add({ days: 1 }),
             "day"
         );
     }
 
     isYesterday(): boolean {
         return this.isSame(
-            DateOption.now().subtract({ days: 1 }),
+            DateOption.now()
+                .tz(this.timezoneName)
+                .subtract({ days: 1 }),
             "day"
         );
-    }
-
-    isWeekend(): boolean {
-        return isWeekend(this.date);
-    }
-
-    isWeekday(): boolean {
-        return isWeekday(this.date);
     }
 
     isPast(): boolean {
@@ -381,22 +443,22 @@ export class DateOption {
     // Calendar events
 
     startOf(unit: DateUnit): DateOption {
-        return new DateOption(
-            startOf(this.date, unit),
-            {
-                locale: this.localeName,
-                timezone: this.timezoneName
-            }
+        return this.withDate(
+            startOfZoned(
+                this.date,
+                unit,
+                this.timezoneName
+            )
         );
     }
 
     endOf(unit: DateUnit): DateOption {
-        return new DateOption(
-            endOf(this.date, unit),
-            {
-                locale: this.localeName,
-                timezone: this.timezoneName
-            }
+        return this.withDate(
+            endOfZoned(
+                this.date,
+                unit,
+                this.timezoneName
+            )
         );
     }
 
@@ -413,19 +475,31 @@ export class DateOption {
     }
 
     dayOfYear(): number {
-        return dayOfYear(this.date);
+        const wall = toWallDate(
+            this.date,
+            this.timezoneName
+        );
+
+        wall.setUTCHours(0, 0, 0, 0);
+
+        const beginning = new Date(wall);
+        beginning.setUTCMonth(0, 1);
+
+        return (
+            wall.getTime() - beginning.getTime()
+        ) / 86_400_000 + 1;
     }
 
     quarter(): number {
-        return quarterOfYear(this.date);
+        return Math.ceil(this.month / 3);
     }
 
     weekOfYear(): number {
-        return getISOWeek(this.date).week;
+        return this.getZonedISOWeek().week;
     }
 
     weekYear(): number {
-        return getISOWeek(this.date).year;
+        return this.getZonedISOWeek().year;
     }
 
     // Duration and difference
@@ -555,5 +629,36 @@ export class DateOption {
         return isValidTimezone(timezone);
     }
 
+    private getZonedISOWeek(): {
+        week: number;
+        year: number;
+    } {
+        const wall = toWallDate(
+            this.date,
+            this.timezoneName
+        );
+
+        wall.setUTCHours(0, 0, 0, 0);
+
+        const weekday = wall.getUTCDay() || 7;
+
+        wall.setUTCDate(
+            wall.getUTCDate() + 4 - weekday
+        );
+
+        const year = wall.getUTCFullYear();
+
+        const beginning = new Date(0);
+        beginning.setUTCFullYear(year, 0, 1);
+
+        const week = Math.ceil(
+            (
+                (wall.getTime() - beginning.getTime()) /
+                86_400_000 + 1
+            ) / 7
+        );
+
+        return { week, year };
+    }
 
 }

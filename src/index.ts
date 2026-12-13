@@ -107,3 +107,17 @@ export {
     getTimezoneOffset,
     getTimezoneName
 } from "./timezone";
+
+export type {
+    Disambiguation,
+    ZonedOptions
+} from "./types";
+
+export {
+    addZoned,
+    subtractZoned,
+    setZoned,
+    startOfZoned,
+    endOfZoned,
+    compareZoned
+} from "./zoned";

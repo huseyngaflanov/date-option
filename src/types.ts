@@ -71,9 +71,7 @@ export interface DiffOptions {
 
 export type FullDuration = Required<Duration>;
 
-export interface RangeOptions {
-    locale?: string;
-}
+export interface RangeOptions extends DateOptions {}
 
 export interface RangeIterationOptions {
     includeEnd?: boolean;
@@ -111,4 +109,14 @@ export interface DurationFormatOptions {
 export interface DateOptions {
     locale?: string;
     timezone?: string;
+}
+
+export type Disambiguation =
+    | "compatible"
+    | "earlier"
+    | "later"
+    | "reject";
+
+export interface ZonedOptions {
+    disambiguation?: Disambiguation;
 }

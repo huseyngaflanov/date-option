@@ -1,5 +1,8 @@
-
-import type { DateComponents } from "./types";
+import type {
+    DateComponents,
+    DateSet,
+    Disambiguation
+} from "./types";
 
 export function getSystemTimezone(): string {
     return Intl.DateTimeFormat()
@@ -155,4 +158,150 @@ export function getTimezoneName(
     return parts.find(
         part => part.type === "timeZoneName"
     )?.value ?? timezone;
+}
+
+
+export function componentsToUTC(
+    components: Required<DateSet>
+): Date {
+    const d = new Date(0);
+
+    d.setUTCFullYear(
+        components.year,
+        components.month - 1,
+        components.day
+    );
+
+    d.setUTCHours(
+        components.hour,
+        components.minute,
+        components.second,
+        components.millisecond
+    );
+
+    if (!Number.isFinite(d.getTime())) {
+        throw new RangeError("Invalid date");
+    }
+
+    return d;
+}
+
+export function utcToComponents(
+    date: Date
+): Required<DateSet> {
+    return {
+        year: date.getUTCFullYear(),
+        month: date.getUTCMonth() + 1,
+        day: date.getUTCDate(),
+        hour: date.getUTCHours(),
+        minute: date.getUTCMinutes(),
+        second: date.getUTCSeconds(),
+        millisecond: date.getUTCMilliseconds()
+    };
+}
+
+export function toWallDate(
+    date: Date,
+    timezone: string
+): Date {
+    return componentsToUTC(
+        getZonedComponents(date, timezone)
+    );
+}
+
+export function fromWallDate(
+    wall: Date,
+    timezone: string,
+    disambiguation: Disambiguation = "compatible"
+): Date {
+    if (
+        ![
+            "compatible",
+            "earlier",
+            "later",
+            "reject"
+        ].includes(disambiguation)
+    ) {
+        throw new RangeError(
+            "Invalid disambiguation"
+        );
+    }
+
+    const timestamp = wall.getTime();
+
+    if (!Number.isFinite(timestamp)) {
+        throw new RangeError("Invalid date");
+    }
+
+    const DAY = 86_400_000;
+
+    // Collect offsets around potential transitions.
+    const offsets = new Set<number>();
+
+    for (const delta of [
+        -2 * DAY,
+        -DAY,
+        0,
+        DAY,
+        2 * DAY
+    ]) {
+        const probe = new Date(timestamp + delta);
+
+        if (Number.isFinite(probe.getTime())) {
+            offsets.add(
+                Math.round(
+                    getTimezoneOffset(
+                        probe,
+                        timezone
+                    ) * 60_000
+                )
+            );
+        }
+    }
+
+    const candidates = [...offsets]
+        .map(offset => timestamp + offset)
+        .filter(value =>
+            Number.isFinite(new Date(value).getTime())
+        )
+        .sort((a, b) => a - b);
+
+    const exact = candidates.filter(value =>
+        toWallDate(
+            new Date(value),
+            timezone
+        ).getTime() === timestamp
+    );
+
+    if (exact.length === 1) {
+        return new Date(exact[0]!);
+    }
+
+    if (disambiguation === "reject") {
+        throw new RangeError(
+            exact.length > 1
+                ? "Ambiguous local time"
+                : "Nonexistent local time"
+        );
+    }
+
+    if (exact.length > 1) {
+        return new Date(
+            disambiguation === "later"
+                ? exact[exact.length - 1]!
+                : exact[0]!
+        );
+    }
+
+    if (candidates.length < 2) {
+        throw new RangeError(
+            "Unable to resolve local time"
+        );
+    }
+
+    return new Date(
+        disambiguation === "earlier"
+            ? candidates[0]!
+            : candidates[candidates.length - 1]!
+    );
 }
