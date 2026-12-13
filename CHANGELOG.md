@@ -4,7 +4,7 @@ All notable changes to date-option are documented in this file.
 
 The project follows Semantic Versioning.
 
-## [2.0.0] — Unreleased
+## [2.0.0] — 2026-12-14
 
 A complete modernization of date-option, rewritten in TypeScript with an expanded immutable, timezone-aware API.
 
