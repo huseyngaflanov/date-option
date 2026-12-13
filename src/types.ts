@@ -64,3 +64,9 @@ export interface ISOWeek {
     week: number;
     year: number;
 }
+
+export interface DiffOptions {
+    fractional?: boolean;
+}
+
+export type FullDuration = Required<Duration>;

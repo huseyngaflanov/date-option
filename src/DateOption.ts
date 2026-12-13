@@ -6,7 +6,9 @@ import type {
     DateSet,
     DateUnit,
     ComparisonResult,
-    BetweenOptions
+    BetweenOptions,
+    DiffOptions,
+    FullDuration
 } from "./types";
 import { formatDate } from "./format";
 import {
@@ -30,6 +32,10 @@ import {
     quarterOfYear,
     getISOWeek
 } from "./calendar";
+import {
+    diffDates,
+    durationBetween
+} from "./duration";
 
 export class DateOption {
     private readonly date: Date;
@@ -378,5 +384,37 @@ export class DateOption {
         return getISOWeek(this.date).year;
     }
 
+    // Duration and difference
+
+    diff(
+        input: DateInput | DateOption,
+        unit: DateUnit = "millisecond",
+        options: DiffOptions = {}
+    ): number {
+        return diffDates(
+            this.date,
+            new DateOption(input).toDate(),
+            unit,
+            options
+        );
+    }
+
+    durationSince(
+        input: DateInput | DateOption
+    ): FullDuration {
+        return durationBetween(
+            new DateOption(input).toDate(),
+            this.date
+        );
+    }
+
+    durationUntil(
+        input: DateInput | DateOption
+    ): FullDuration {
+        return durationBetween(
+            this.date,
+            new DateOption(input).toDate()
+        );
+    }
 
 }

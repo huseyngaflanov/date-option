@@ -58,3 +58,13 @@ export {
     quarterOfYear,
     getISOWeek
 } from "./calendar";
+
+export type {
+    DiffOptions,
+    FullDuration
+} from "./types";
+
+export {
+    diffDates,
+    durationBetween
+} from "./duration";
