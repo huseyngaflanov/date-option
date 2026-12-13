@@ -33,3 +33,16 @@ export {
     setDate,
     daysInMonth
 } from "./manipulate";
+
+export type {
+    ComparisonResult,
+    Inclusivity,
+    BetweenOptions
+} from "./types";
+
+export {
+    compareDates,
+    isBetweenDates,
+    isWeekend,
+    isWeekday
+} from "./compare";

@@ -3,7 +3,10 @@ import type {
     DateOptions,
     DateComponents,
     Duration,
-    DateSet
+    DateSet,
+    DateUnit,
+    ComparisonResult,
+    BetweenOptions
 } from "./types";
 import { formatDate } from "./format";
 import {
@@ -11,6 +14,12 @@ import {
     subtractDate,
     setDate
 } from "./manipulate";
+import {
+    compareDates,
+    isBetweenDates,
+    isWeekend,
+    isWeekday
+} from "./compare";
 
 export class DateOption {
     private readonly date: Date;
@@ -218,5 +227,102 @@ export class DateOption {
             { locale: this.localeName }
         );
     }
+
+    // Comparisons
+
+
+    compare(
+        input: DateInput | DateOption,
+        unit: DateUnit = "millisecond"
+    ): ComparisonResult {
+        return compareDates(
+            this.date,
+            new DateOption(input).toDate(),
+            unit
+        );
+    }
+
+    isBefore(
+        input: DateInput | DateOption,
+        unit: DateUnit = "millisecond"
+    ): boolean {
+        return this.compare(input, unit) === -1;
+    }
+
+    isAfter(
+        input: DateInput | DateOption,
+        unit: DateUnit = "millisecond"
+    ): boolean {
+        return this.compare(input, unit) === 1;
+    }
+
+    isSame(
+        input: DateInput | DateOption,
+        unit: DateUnit = "millisecond"
+    ): boolean {
+        return this.compare(input, unit) === 0;
+    }
+
+    isSameOrBefore(
+        input: DateInput | DateOption,
+        unit: DateUnit = "millisecond"
+    ): boolean {
+        return this.compare(input, unit) <= 0;
+    }
+
+    isSameOrAfter(
+        input: DateInput | DateOption,
+        unit: DateUnit = "millisecond"
+    ): boolean {
+        return this.compare(input, unit) >= 0;
+    }
+
+    isBetween(
+        start: DateInput | DateOption,
+        end: DateInput | DateOption,
+        options: BetweenOptions = {}
+    ): boolean {
+        return isBetweenDates(
+            this.date,
+            new DateOption(start).toDate(),
+            new DateOption(end).toDate(),
+            options
+        );
+    }
+
+    isToday(): boolean {
+        return this.isSame(new Date(), "day");
+    }
+
+    isTomorrow(): boolean {
+        return this.isSame(
+            DateOption.now().add({ days: 1 }),
+            "day"
+        );
+    }
+
+    isYesterday(): boolean {
+        return this.isSame(
+            DateOption.now().subtract({ days: 1 }),
+            "day"
+        );
+    }
+
+    isWeekend(): boolean {
+        return isWeekend(this.date);
+    }
+
+    isWeekday(): boolean {
+        return isWeekday(this.date);
+    }
+
+    isPast(): boolean {
+        return this.getTime() < Date.now();
+    }
+
+    isFuture(): boolean {
+        return this.getTime() > Date.now();
+    }
+
 
 }

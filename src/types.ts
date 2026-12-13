@@ -45,3 +45,16 @@ export interface DateSet {
     second?: number;
     millisecond?: number;
 }
+
+export type ComparisonResult = -1 | 0 | 1;
+
+export type Inclusivity =
+    | "()"
+    | "[]"
+    | "[)"
+    | "(]";
+
+export interface BetweenOptions {
+    unit?: DateUnit;
+    inclusivity?: Inclusivity;
+}
