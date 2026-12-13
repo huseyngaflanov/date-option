@@ -1,6 +1,6 @@
 {
   "name": "date-option",
-  "version": "2.0.0-dev.0",
+  "version": "2.0.0",
   "description": "A lightweight, zero-dependency library for date formatting, manipulation and comparison.",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
