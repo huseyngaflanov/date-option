@@ -7,11 +7,16 @@ import type {
     ComparisonResult
 } from "./types";
 
-import { daysInMonth } from "./manipulate";
+import {
+    daysInMonth,
+    addDate,
+    setDate
+} from "./manipulate";
 
 import {
     toWallDate,
-    fromWallDate
+    fromWallDate,
+    getSystemTimezone
 } from "./timezone";
 
 const SECOND = 1_000;
@@ -60,6 +65,13 @@ export function addZoned(
     timezone: string,
     options: ZonedOptions = {}
 ): Date {
+    if (
+        timezone === getSystemTimezone() &&
+        (options.disambiguation ?? "compatible") === "compatible"
+    ) {
+        return addDate(input, duration);
+    }
+
     const years = integer(duration.years ?? 0);
     const months = integer(duration.months ?? 0);
     const weeks = integer(duration.weeks ?? 0);
@@ -160,6 +172,13 @@ export function setZoned(
     timezone: string,
     options: ZonedOptions = {}
 ): Date {
+    if (
+        timezone === getSystemTimezone() &&
+        (options.disambiguation ?? "compatible") === "compatible"
+    ) {
+        return setDate(input, values);
+    }
+
     const wall = toWallDate(input, timezone);
 
     const year = integer(

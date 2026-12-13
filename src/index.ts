@@ -105,7 +105,8 @@ export {
     isValidTimezone,
     getZonedComponents,
     getTimezoneOffset,
-    getTimezoneName
+    getTimezoneName,
+    clearTimezoneCache
 } from "./timezone";
 
 export type {

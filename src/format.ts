@@ -1,8 +1,10 @@
 import {
     getZonedComponents,
     getTimezoneOffset,
-    getTimezoneName
+    getTimezoneName,
+    getSystemTimezone
 } from "./timezone";
+import type { DateComponents } from "./types";
 
 const TOKEN_PATTERN =
     /\[([^\]]*)\]|YYYY|YY|MMMM|MMM|MM|M|DD|D|dddd|ddd|d|HH|H|hh|h|mm|m|ss|s|SSS|A|a|ZZ|Z|zz|z|VV/g;
@@ -31,30 +33,56 @@ function formatOffset(
     return `${sign}${pad(hours)}${separator}${pad(minutes)}`;
 }
 
+const localizedFormatters =
+    new Map<string, Intl.DateTimeFormat>();
+
 function localizedName(
     date: Date,
     locale: string,
     options: Intl.DateTimeFormatOptions,
     timezone?: string
 ): string {
-    return new Intl.DateTimeFormat(locale, {
-        calendar: "gregory",
-        ...options,
-        timeZone: timezone
-    }).format(date);
+    const key = JSON.stringify([
+        locale,
+        timezone,
+        options
+    ]);
+
+    let formatter = localizedFormatters.get(key);
+
+    if (!formatter) {
+        formatter = new Intl.DateTimeFormat(
+            locale,
+            {
+                calendar: "gregory",
+                ...options,
+                timeZone: timezone
+            }
+        );
+
+        if (localizedFormatters.size >= 128) {
+            localizedFormatters.clear();
+        }
+
+        localizedFormatters.set(key, formatter);
+    }
+
+    return formatter.format(date);
 }
 
 export function formatDate(
     date: Date,
     pattern: string,
     locale = "en-US",
-    timezone?: string
+    timezone?: string,
+    components?: DateComponents
 ): string {
-    const c = getZonedComponents(
+    const c = components ?? getZonedComponents(
         date,
-        timezone ?? Intl.DateTimeFormat()
-            .resolvedOptions().timeZone
+        timezone ?? getSystemTimezone()
     );
+
+    // Keep the rest of the existing implementation.
 
     const {
         year,

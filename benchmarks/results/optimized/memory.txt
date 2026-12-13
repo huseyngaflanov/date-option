@@ -1,0 +1,45 @@
+{
+  "library": "native",
+  "objects": 100000,
+  "creation_ms": 12.35,
+  "heap_MB": 8.66,
+  "rss_MB": 20,
+  "heap_bytes_per_object": 91
+}
+Last timestamp: 1797206499999
+{
+  "library": "date-option",
+  "objects": 100000,
+  "creation_ms": 24.99,
+  "heap_MB": 14.5,
+  "rss_MB": 34.31,
+  "heap_bytes_per_object": 152
+}
+Last timestamp: 1797206499999
+{
+  "library": "dayjs",
+  "objects": 100000,
+  "creation_ms": 41.02,
+  "heap_MB": 28.99,
+  "rss_MB": 55.95,
+  "heap_bytes_per_object": 304
+}
+Last timestamp: 1797206499999
+{
+  "library": "moment",
+  "objects": 100000,
+  "creation_ms": 111.43,
+  "heap_MB": 42.74,
+  "rss_MB": 114.81,
+  "heap_bytes_per_object": 448
+}
+Last timestamp: 1797206499999
+{
+  "library": "luxon",
+  "objects": 100000,
+  "creation_ms": 84.36,
+  "heap_MB": 63.34,
+  "rss_MB": 132.81,
+  "heap_bytes_per_object": 664
+}
+Last timestamp: 1797206499999

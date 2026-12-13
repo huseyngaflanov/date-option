@@ -185,7 +185,8 @@ export class DateOption {
             this.date,
             pattern,
             this.localeName,
-            this.timezoneName
+            this.timezoneName,
+            this.components
         );
     }
 
@@ -318,9 +319,18 @@ export class DateOption {
         input: DateInput | DateOption,
         unit: DateUnit = "millisecond"
     ): ComparisonResult {
+        const other = this.unwrap(input);
+
+        if (unit === "millisecond") {
+            const a = this.date.getTime();
+            const b = other.getTime();
+
+            return a < b ? -1 : a > b ? 1 : 0;
+        }
+
         return compareZoned(
             this.date,
-            new DateOption(input).toDate(),
+            other,
             unit,
             this.timezoneName
         );
@@ -510,9 +520,16 @@ export class DateOption {
         unit: DateUnit = "millisecond",
         options: DiffOptions = {}
     ): number {
+        const other = this.unwrap(input);
+
+        if (unit === "millisecond") {
+            return this.date.getTime() -
+                other.getTime();
+        }
+
         return diffDates(
             this.date,
-            new DateOption(input).toDate(),
+            other,
             unit,
             {
                 timezone: this.timezoneName,
@@ -525,7 +542,7 @@ export class DateOption {
         input: DateInput | DateOption
     ): FullDuration {
         return durationBetween(
-            new DateOption(input).toDate(),
+            this.unwrap(input),
             this.date,
             this.timezoneName
         );
@@ -536,7 +553,7 @@ export class DateOption {
     ): FullDuration {
         return durationBetween(
             this.date,
-            new DateOption(input).toDate(),
+            this.unwrap(input),
             this.timezoneName
         );
     }
@@ -553,7 +570,7 @@ export class DateOption {
     ): string {
         return formatRelative(
             this.date,
-            new DateOption(input).toDate(),
+            this.unwrap(input),
             {
                 locale: this.localeName,
                 timezone: this.timezoneName,
@@ -665,6 +682,12 @@ export class DateOption {
         );
 
         return { week, year };
+    }
+
+    private unwrap(input: DateInput | DateOption): Date {
+        return input instanceof DateOption
+            ? input.date
+            : parseDate(input);
     }
 
 }

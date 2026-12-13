@@ -4,18 +4,46 @@ import type {
     Disambiguation
 } from "./types";
 
+
+let systemTimezone: string | undefined;
+
+const timezoneCache = new Map<string, string>();
+
 export function getSystemTimezone(): string {
-    return Intl.DateTimeFormat()
-        .resolvedOptions()
-        .timeZone;
+    return systemTimezone ??=
+        Intl.DateTimeFormat()
+            .resolvedOptions()
+            .timeZone;
 }
 
 export function normalizeTimezone(
     timezone: string
 ): string {
-    return new Intl.DateTimeFormat("en-US", {
-        timeZone: timezone
-    }).resolvedOptions().timeZone;
+    const cached = timezoneCache.get(timezone);
+
+    if (cached !== undefined) {
+        return cached;
+    }
+
+    const normalized =
+        new Intl.DateTimeFormat("en-US", {
+            timeZone: timezone
+        }).resolvedOptions().timeZone;
+
+    if (timezoneCache.size >= 128) {
+        timezoneCache.clear();
+    }
+
+    timezoneCache.set(timezone, normalized);
+    timezoneCache.set(normalized, normalized);
+
+    return normalized;
+}
+
+export function clearTimezoneCache(): void {
+    systemTimezone = undefined;
+    timezoneCache.clear();
+    formatters.clear();
 }
 
 export function isValidTimezone(
@@ -73,6 +101,34 @@ export function getZonedComponents(
 ): DateComponents {
     if (!Number.isFinite(date.getTime())) {
         throw new RangeError("Invalid date");
+    }
+
+    // Fast path for UTC
+    if (timezone === "UTC") {
+        return {
+            year: date.getUTCFullYear(),
+            month: date.getUTCMonth() + 1,
+            day: date.getUTCDate(),
+            weekday: date.getUTCDay(),
+            hour: date.getUTCHours(),
+            minute: date.getUTCMinutes(),
+            second: date.getUTCSeconds(),
+            millisecond: date.getUTCMilliseconds()
+        };
+    }
+
+    // Fast path for the system timezone
+    if (timezone === getSystemTimezone()) {
+        return {
+            year: date.getFullYear(),
+            month: date.getMonth() + 1,
+            day: date.getDate(),
+            weekday: date.getDay(),
+            hour: date.getHours(),
+            minute: date.getMinutes(),
+            second: date.getSeconds(),
+            millisecond: date.getMilliseconds()
+        };
     }
 
     const parts = getFormatter(timezone)
@@ -204,6 +260,10 @@ export function toWallDate(
     date: Date,
     timezone: string
 ): Date {
+    if (timezone === "UTC") {
+        return new Date(date.getTime());
+    }
+
     return componentsToUTC(
         getZonedComponents(date, timezone)
     );
@@ -231,6 +291,10 @@ export function fromWallDate(
 
     if (!Number.isFinite(timestamp)) {
         throw new RangeError("Invalid date");
+    }
+
+    if (timezone === "UTC") {
+        return new Date(timestamp);
     }
 
     const DAY = 86_400_000;
