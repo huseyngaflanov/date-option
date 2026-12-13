@@ -67,6 +67,7 @@ export interface ISOWeek {
 
 export interface DiffOptions {
     fractional?: boolean;
+    timezone?: string;
 }
 
 export type FullDuration = Required<Duration>;
@@ -94,6 +95,7 @@ export type RelativeTimeUnit =
 
 export interface RelativeOptions {
     locale?: string;
+    timezone?: string;
     unit?: RelativeTimeUnit;
     numeric?: "always" | "auto";
     style?: "long" | "short" | "narrow";
@@ -109,6 +111,7 @@ export interface DurationFormatOptions {
 export interface DateOptions {
     locale?: string;
     timezone?: string;
+    disambiguation?: Disambiguation;
 }
 
 export type Disambiguation =

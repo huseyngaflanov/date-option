@@ -60,6 +60,7 @@ import {
     endOfZoned,
     compareZoned
 } from "./zoned";
+import { parseDate } from "./parse";
 
 export class DateOption {
     private readonly date: Date;
@@ -67,18 +68,11 @@ export class DateOption {
     private readonly timezoneName: string;
     private cachedComponents?: DateComponents;
 
+
     constructor(
         input: DateInput | DateOption = new Date(),
         options: DateOptions = {}
     ) {
-        this.date = input instanceof DateOption
-            ? input.toDate()
-            : new Date(
-                input instanceof Date
-                    ? input.getTime()
-                    : input
-            );
-
         const timezone = options.timezone ??
             (input instanceof DateOption
                 ? input.timezoneName
@@ -88,15 +82,22 @@ export class DateOption {
             ? getSystemTimezone()
             : normalizeTimezone(timezone);
 
-        this.localeName = options.locale
-            ?? (input instanceof DateOption
+        this.localeName = options.locale ??
+            (input instanceof DateOption
                 ? input.localeName
                 : "en-US");
 
-        if (Number.isNaN(this.date.getTime())) {
-            throw new RangeError("Invalid date");
-        }
+        this.date = input instanceof DateOption
+            ? input.toDate()
+            : parseDate(
+                input,
+                timezone === undefined
+                    ? undefined
+                    : this.timezoneName,
+                options.disambiguation
+            );
     }
+
 
     // Native date getters
 
@@ -513,7 +514,10 @@ export class DateOption {
             this.date,
             new DateOption(input).toDate(),
             unit,
-            options
+            {
+                timezone: this.timezoneName,
+                ...options
+            }
         );
     }
 
@@ -522,7 +526,8 @@ export class DateOption {
     ): FullDuration {
         return durationBetween(
             new DateOption(input).toDate(),
-            this.date
+            this.date,
+            this.timezoneName
         );
     }
 
@@ -531,10 +536,10 @@ export class DateOption {
     ): FullDuration {
         return durationBetween(
             this.date,
-            new DateOption(input).toDate()
+            new DateOption(input).toDate(),
+            this.timezoneName
         );
     }
-
 
     // Relative time
 
@@ -551,6 +556,7 @@ export class DateOption {
             new DateOption(input).toDate(),
             {
                 locale: this.localeName,
+                timezone: this.timezoneName,
                 ...options
             }
         );

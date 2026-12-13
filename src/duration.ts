@@ -2,10 +2,13 @@
 import type {
     DateUnit,
     DiffOptions,
-    FullDuration
+    FullDuration,
+    Duration
 } from "./types";
 
 import { addDate } from "./manipulate";
+import { addZoned } from "./zoned";
+import { toWallDate } from "./timezone";
 
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
@@ -21,14 +24,37 @@ function validate(date: Date): void {
 
 function wholeMonths(
     start: Date,
-    end: Date
+    end: Date,
+    timezone?: string
 ): number {
-    let months =
-        (end.getFullYear() - start.getFullYear()) * 12 +
-        end.getMonth() -
-        start.getMonth();
+    const a = calendarView(start, timezone);
+    const b = calendarView(end, timezone);
 
-    const candidate = addDate(start, { months });
+    const startYear = timezone === undefined
+        ? a.getFullYear()
+        : a.getUTCFullYear();
+
+    const endYear = timezone === undefined
+        ? b.getFullYear()
+        : b.getUTCFullYear();
+
+    const startMonth = timezone === undefined
+        ? a.getMonth()
+        : a.getUTCMonth();
+
+    const endMonth = timezone === undefined
+        ? b.getMonth()
+        : b.getUTCMonth();
+
+    let months =
+        (endYear - startYear) * 12 +
+        endMonth - startMonth;
+
+    const candidate = calendarAdd(
+        start,
+        { months },
+        timezone
+    );
 
     if (candidate.getTime() > end.getTime()) {
         months--;
@@ -37,18 +63,34 @@ function wholeMonths(
     return months;
 }
 
-function monthDifference(a: Date, b: Date): number {
+function monthDifference(
+    a: Date,
+    b: Date,
+    timezone?: string
+): number {
     if (a.getTime() === b.getTime()) {
         return 0;
     }
 
     if (a.getTime() < b.getTime()) {
-        return -monthDifference(b, a);
+        return -monthDifference(
+            b,
+            a,
+            timezone
+        );
     }
 
-    const months = wholeMonths(b, a);
+    const months = wholeMonths(
+        b,
+        a,
+        timezone
+    );
 
-    const anchor = addDate(b, { months });
+    const anchor = calendarAdd(
+        b,
+        { months },
+        timezone
+    );
 
     const remaining =
         a.getTime() - anchor.getTime();
@@ -57,9 +99,11 @@ function monthDifference(a: Date, b: Date): number {
         return months;
     }
 
-    const next = addDate(b, {
-        months: months + 1
-    });
+    const next = calendarAdd(
+        b,
+        { months: months + 1 },
+        timezone
+    );
 
     const interval =
         next.getTime() - anchor.getTime();
@@ -106,15 +150,21 @@ export function diffDates(
             break;
 
         case "month":
-            result = monthDifference(a, b);
+            result = monthDifference(
+                a, b, options.timezone
+            );
             break;
 
         case "quarter":
-            result = monthDifference(a, b) / 3;
+            result = monthDifference(
+                a, b, options.timezone
+            ) / 3;
             break;
 
         case "year":
-            result = monthDifference(a, b) / 12;
+            result = monthDifference(
+                a, b, options.timezone
+            ) / 12;
             break;
 
         default:
@@ -130,7 +180,18 @@ export function diffDates(
     return value === 0 ? 0 : value;
 }
 
-function calendarDayIndex(date: Date): number {
+function calendarDayIndex(
+    date: Date,
+    timezone?: string
+): number {
+    if (timezone !== undefined) {
+        const wall = toWallDate(date, timezone);
+
+        wall.setUTCHours(0, 0, 0, 0);
+
+        return wall.getTime() / DAY;
+    }
+
     const utc = new Date(0);
 
     utc.setUTCFullYear(
@@ -142,41 +203,58 @@ function calendarDayIndex(date: Date): number {
     return utc.getTime() / DAY;
 }
 
+
 export function durationBetween(
     start: Date,
-    end: Date
+    end: Date,
+    timezone?: string
 ): FullDuration {
     validate(start);
     validate(end);
 
     const sign =
-        end.getTime() >= start.getTime() ? 1 : -1;
+        end.getTime() >= start.getTime()
+            ? 1
+            : -1;
 
     const earlier = sign === 1 ? start : end;
     const later = sign === 1 ? end : start;
 
-    const totalMonths = wholeMonths(earlier, later);
+    const totalMonths = wholeMonths(
+        earlier,
+        later,
+        timezone
+    );
 
     const years = Math.floor(totalMonths / 12);
     const months = totalMonths % 12;
 
-    let cursor = addDate(earlier, {
-        years,
-        months
-    });
+    let cursor = calendarAdd(
+        earlier,
+        { years, months },
+        timezone
+    );
 
     let days =
-        calendarDayIndex(later) -
-        calendarDayIndex(cursor);
+        calendarDayIndex(later, timezone) -
+        calendarDayIndex(cursor, timezone);
 
-    if (
-        addDate(cursor, { days }).getTime() >
-        later.getTime()
-    ) {
+    while (
+        days > 0 &&
+        calendarAdd(
+            cursor,
+            { days },
+            timezone
+        ).getTime() > later.getTime()
+        ) {
         days--;
     }
 
-    cursor = addDate(cursor, { days });
+    cursor = calendarAdd(
+        cursor,
+        { days },
+        timezone
+    );
 
     let remaining =
         later.getTime() - cursor.getTime();
@@ -203,4 +281,23 @@ export function durationBetween(
         seconds: signed(seconds),
         milliseconds: signed(milliseconds)
     };
+}
+
+function calendarAdd(
+    date: Date,
+    duration: Duration,
+    timezone?: string
+): Date {
+    return timezone === undefined
+        ? addDate(date, duration)
+        : addZoned(date, duration, timezone);
+}
+
+function calendarView(
+    date: Date,
+    timezone?: string
+): Date {
+    return timezone === undefined
+        ? date
+        : toWallDate(date, timezone);
 }

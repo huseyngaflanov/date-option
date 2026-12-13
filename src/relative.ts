@@ -15,7 +15,8 @@ const DAY = 24 * HOUR;
 
 function selectUnit(
     target: Date,
-    reference: Date
+    reference: Date,
+    timezone?: string
 ): RelativeTimeUnit {
     const elapsed = Math.abs(
         target.getTime() - reference.getTime()
@@ -27,7 +28,8 @@ function selectUnit(
 
     const months = Math.abs(
         diffDates(target, reference, "month", {
-            fractional: true
+            fractional: true,
+            timezone
         })
     );
 
@@ -57,13 +59,20 @@ export function formatRelative(
     } = options;
 
     const unit = options.unit ??
-        selectUnit(target, reference);
+        selectUnit(
+            target,
+            reference,
+            options.timezone
+        );
 
     const difference = diffDates(
         target,
         reference,
         unit,
-        { fractional: true }
+        {
+            fractional: true,
+            timezone: options.timezone
+        }
     );
 
     // Round symmetrically in both directions.

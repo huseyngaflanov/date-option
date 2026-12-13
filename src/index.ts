@@ -121,3 +121,5 @@ export {
     endOfZoned,
     compareZoned
 } from "./zoned";
+
+export { parseDate } from "./parse";
