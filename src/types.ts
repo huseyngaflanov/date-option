@@ -2,6 +2,7 @@ export type DateInput = Date | string | number;
 
 export type DateUnit =
     | "year"
+    | "quarter"
     | "month"
     | "week"
     | "day"
@@ -57,4 +58,9 @@ export type Inclusivity =
 export interface BetweenOptions {
     unit?: DateUnit;
     inclusivity?: Inclusivity;
+}
+
+export interface ISOWeek {
+    week: number;
+    year: number;
 }

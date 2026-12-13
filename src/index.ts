@@ -46,3 +46,15 @@ export {
     isWeekend,
     isWeekday
 } from "./compare";
+
+export type { ISOWeek } from "./types";
+
+export {
+    startOf,
+    endOf,
+    isLeapYear,
+    daysInYear,
+    dayOfYear,
+    quarterOfYear,
+    getISOWeek
+} from "./calendar";

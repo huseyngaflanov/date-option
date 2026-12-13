@@ -33,6 +33,9 @@ function precisionValue(
         case "year":
             return year;
 
+        case "quarter":
+            return year * 4 + Math.floor(month / 3);
+
         case "month":
             return year * 12 + month;
 

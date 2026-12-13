@@ -12,7 +12,8 @@ import { formatDate } from "./format";
 import {
     addDate,
     subtractDate,
-    setDate
+    setDate,
+    daysInMonth
 } from "./manipulate";
 import {
     compareDates,
@@ -20,6 +21,15 @@ import {
     isWeekend,
     isWeekday
 } from "./compare";
+import {
+    startOf,
+    endOf,
+    isLeapYear,
+    daysInYear,
+    dayOfYear,
+    quarterOfYear,
+    getISOWeek
+} from "./calendar";
 
 export class DateOption {
     private readonly date: Date;
@@ -322,6 +332,50 @@ export class DateOption {
 
     isFuture(): boolean {
         return this.getTime() > Date.now();
+    }
+
+    // Calendar events
+
+    startOf(unit: DateUnit): DateOption {
+        return new DateOption(
+            startOf(this.date, unit),
+            { locale: this.localeName }
+        );
+    }
+
+    endOf(unit: DateUnit): DateOption {
+        return new DateOption(
+            endOf(this.date, unit),
+            { locale: this.localeName }
+        );
+    }
+
+    isLeapYear(): boolean {
+        return isLeapYear(this.year);
+    }
+
+    daysInYear(): number {
+        return daysInYear(this.year);
+    }
+
+    daysInMonth(): number {
+        return daysInMonth(this.year, this.month);
+    }
+
+    dayOfYear(): number {
+        return dayOfYear(this.date);
+    }
+
+    quarter(): number {
+        return quarterOfYear(this.date);
+    }
+
+    weekOfYear(): number {
+        return getISOWeek(this.date).week;
+    }
+
+    weekYear(): number {
+        return getISOWeek(this.date).year;
     }
 
 
