@@ -1,9 +1,16 @@
 import type {
     DateInput,
     DateOptions,
-    DateComponents
+    DateComponents,
+    Duration,
+    DateSet
 } from "./types";
 import { formatDate } from "./format";
+import {
+    addDate,
+    subtractDate,
+    setDate
+} from "./manipulate";
 
 export class DateOption {
     private readonly date: Date;
@@ -188,4 +195,28 @@ export class DateOption {
             return false;
         }
     }
+
+    // Manipulations
+
+    add(duration: Duration): DateOption {
+        return new DateOption(
+            addDate(this.date, duration),
+            { locale: this.localeName }
+        );
+    }
+
+    subtract(duration: Duration): DateOption {
+        return new DateOption(
+            subtractDate(this.date, duration),
+            { locale: this.localeName }
+        );
+    }
+
+    set(values: DateSet): DateOption {
+        return new DateOption(
+            setDate(this.date, values),
+            { locale: this.localeName }
+        );
+    }
+
 }

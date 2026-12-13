@@ -24,3 +24,12 @@ export function date(
 }
 
 export default date;
+
+export type { DateSet } from "./types";
+
+export {
+    addDate,
+    subtractDate,
+    setDate,
+    daysInMonth
+} from "./manipulate";
