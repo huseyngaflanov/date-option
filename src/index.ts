@@ -68,3 +68,22 @@ export {
     diffDates,
     durationBetween
 } from "./duration";
+
+import { DateRange } from "./DateRange";
+import type { RangeOptions } from "./types";
+
+export { DateRange };
+
+export type {
+    RangeOptions,
+    RangeIterationOptions,
+    RangeArrayOptions
+} from "./types";
+
+export function range(
+    start: DateInput | DateOption,
+    end: DateInput | DateOption,
+    options?: RangeOptions
+): DateRange {
+    return new DateRange(start, end, options);
+}

@@ -70,3 +70,16 @@ export interface DiffOptions {
 }
 
 export type FullDuration = Required<Duration>;
+
+export interface RangeOptions {
+    locale?: string;
+}
+
+export interface RangeIterationOptions {
+    includeEnd?: boolean;
+}
+
+export interface RangeArrayOptions
+    extends RangeIterationOptions {
+    limit?: number;
+}
